@@ -6,7 +6,10 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from .models import Profile, CustomUser
 from jobs.models import Job, JobApplicant
-
+from django.shortcuts import redirect
+from django.contrib.auth import authenticate, login
+from accounts.models import Profile
+from django.shortcuts import render
 # Create your views here.
 
 def signup_view(request):
@@ -82,14 +85,25 @@ def signin_view(request):
         if user is not None:
             login(request, user)
             if not Profile.objects.filter(user=user).exists():
-                print('User does not have a profile.')
-            print('User has a profile.')
+                return redirect('auth:profile_create')
+            return redirect('posts:post-list')
         else:
             messages.error(request, 'Invalid email or password')
     return render(request, 'auth/signin.html')
 
 def profile_create_view(request):
-    pass
+    if not request.user.is_authenticated:
+        messages.error(request, 'Please sign in first.')
+        return redirect('auth:signin')
+
+    if request.method == 'POST':
+        bio = request.POST.get('bio', '')
+
+        Profile.objects.create(user=request.user, bio=bio)
+        messages.success(request, 'Profile created successfully!')
+        return redirect('posts:post-list')
+
+    return render(request, 'auth/profile_create.html')
 def profile_view(request):
     if not request.user.is_authenticated:
         messages.error(request, 'Please sign in first.')
